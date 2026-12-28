@@ -27,3 +27,6 @@ Initial prototype. Do not claim contest compliance, successful production deploy
 - JavaScript syntax, JSON parsing, the upstream network kernel validation and read-only action registration were checked.
 - The upstream runner was exercised against a scripted test response: it dispatched the real guideline action and included the result in a second model request. The scripted fixture is not part of the public app.
 - A live WebGPU run and the official conformance browser test have not been completed; they are required before submission.
+
+## v1.1 — measured recipe assembly
+The first live local-model smoke test generated a concept, but its quantities and preparation contradicted each other and it omitted espresso. This update retains the single AI agent and its guideline capability. The AI proposes flavor additions, quantities and creative presentation; browser rules construct a measured base appropriate to the selected drink and cup size, bound draft flavor doses, and build preparation steps from the final ingredient list. Any normalization or omitted input is disclosed in the result. The rules are prototype heuristics, not verified professional or proprietary standards. A regression test using the first model response and 35 drink-type/size combinations passed; repeat live local inference and physical testing remain pending.

@@ -1,6 +1,7 @@
 import { Engine } from "./runtime/engine.js";
 import { TraceBus } from "./runtime/trace.js";
 import { prepareLocalModel, MODEL } from "./runtime/local-model.js";
+import { getBasePlan, assembleRecipe } from "./recipe-rules.js";
 
 const $=id=>document.getElementById(id);
 const siteBase=new URL("./",import.meta.url).href.replace(/\/$/,"");
@@ -41,19 +42,20 @@ function parseRecipe(s){
   if(start<0||end<start) return null;
   try{
     const r=JSON.parse(raw.slice(start,end+1));
-    if(!r||typeof r.name!=="string"||!Array.isArray(r.ingredients)||!Array.isArray(r.steps)) return null;
-    if(!r.ingredients.length||!r.steps.length||!r.ingredients.every(i=>typeof i.name==="string"&&Number.isFinite(i.amount)&&i.amount>0&&["ml","g"].includes(i.unit))||!r.steps.every(x=>typeof x==="string"))return null;
+    if(!r||typeof r.name!=="string"||!Array.isArray(r.ingredients)) return null;
     return r;
   }catch{return null;}
 }
-function renderRecipe(answer,size,mode,type){
-  const result=$("result"),recipe=parseRecipe(answer);
+function renderRecipe(answer,plan,mode,brief){
+  const {size,type}=plan;
+  const result=$("result"),candidate=parseRecipe(answer);
   result.className="";result.replaceChildren();
-  if(!recipe){
+  if(!candidate){
     result.append(el("h2","Model response"),el("p",answer,"raw"),el("p","The model did not return a valid recipe record. Review the response or try generating again; measurements were not automatically checked.","validation"));
-    copyText=answer;$("copy").hidden=false;return;
+    copyText=answer;$("copy").hidden=false;return false;
   }
-  result.append(el("h2",recipe.name,"name"),el("p",String(recipe.description||""),"description"),el("div",size+" fl oz · "+Math.round(size*metricFactor)+" ml cup · "+mode+" AI draft","meta"));
+  const recipe=assembleRecipe(candidate,plan,brief);
+  result.append(el("h2",recipe.name,"name"),el("p",String(recipe.description||""),"description"),el("div",size+" fl oz · "+Math.round(size*metricFactor)+" ml cup · "+mode+" AI concept + measured draft","meta"));
   const ingredients=el("div",undefined,"recipe-section");ingredients.append(el("h3","Ingredients"));
   const table=el("table"),head=el("tr");
   ["Ingredient","US","Metric"].forEach(x=>head.append(el("th",x)));table.append(head);
@@ -76,19 +78,23 @@ function renderRecipe(answer,size,mode,type){
   const validation=el("div",undefined,"validation");
   validation.append(el("strong",issues.length?"Review needed — volume warning":"Measurement check — draft only"),
     el("div","Total liquid: "+nfmt(liquid)+" ml of "+Math.round(max)+" ml nominal cup capacity. "+(issues.join(" ")||"Liquid volume does not exceed cup capacity.")+" Ice displacement, foam, ingredient suitability, taste and actual yield require physical barista testing."));
+  validation.append(el("div","Coffee base and preparation use prototype sizing rules. Flavor idea and flavor additions originate from the AI model."));
+  for(const note of recipe.notes)validation.append(el("div",note));
   result.append(validation);
   copyText=recipe.name+"\n"+(recipe.description||"")+"\n\n"+lines.join("\n")+"\n\n"+recipe.steps.map((s,i)=>(i+1)+". "+s).join("\n")+"\n\nFlavor: "+recipe.flavor+"\nMenu: "+recipe.menu_description+"\nDraft; physical testing required.";
   $("copy").hidden=false;
+  return true;
 }
 $("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(copyText);$("copy").textContent="Copied";setTimeout(()=>$("copy").textContent="Copy recipe",1500);}catch{setStatus("Clipboard unavailable. Select the recipe text to copy it.");}});
 $("recipe-form").addEventListener("submit",async ev=>{
   ev.preventDefault();if(busy)return;busy=true;
   $("generate").disabled=$("key-save").disabled=$("local").disabled=true;
   $("output").setAttribute("aria-busy","true");$("copy").hidden=true;$("activity").replaceChildren();$("trace").hidden=true;
-  const mode=cloud?"Cloud":"Local", size=Number($("size").value), type=$("type").value;
+  const mode=cloud?"Cloud":"Local", size=Number($("size").value), type=$("type").value, milk=$("milk").value, brief=$("brief").value.trim();
   const request="Drink type: "+type+"\nCup size: "+size+" US fl oz ("+Math.round(size*metricFactor)+" ml)\nMilk: "+$("milk").value+"\nSeason: "+$("season").value+"\nVisitor's ingredient or flavor brief: "+$("brief").value.trim();
   $("result").className="wait";$("result").textContent="Preparing the recipe agent…";
   try{
+    const plan=getBasePlan(type,size,milk);
     if(!cloud){
       setStatus("Preparing local model; the first download may take several minutes.");
       $("progress").hidden=false;
@@ -101,12 +107,12 @@ $("recipe-form").addEventListener("submit",async ev=>{
     const before=e.trace.events?.length||0;
     setStatus("Generating a new recipe from the published agent network…");
     $("result").textContent="Creating your new recipe. This can take up to a few minutes on a local model.";
-    const answer=await e.run(request);
+    const answer=await e.run(request+"\nThe measured base is supplied by the site: "+JSON.stringify(plan.base)+". Generate only flavor additions in ingredients. Do not repeat the measured base.");
     const toolEvents=e.trace.events.slice(before).filter(x=>x.kind==="tool_result"&&x.tool==="website_get_recipe_guidelines");
     if(toolEvents.some(x=>String(x.preview||"").includes('"status":"succeeded"')))addActivity("Recipe guideline capability executed successfully.");
     addActivity("Agent execution returned a response.");
-    renderRecipe(answer,size,mode,type);
-    setStatus("Draft ready for barista review.");
+    const ready=renderRecipe(answer,plan,mode,brief);
+    setStatus(ready?"Measured draft ready for barista review.":"Model response requires review; try again.");
   }catch(err){
     $("result").className="wait";$("result").textContent="Unable to generate a recipe. "+String(err?.message||err)+"\nTry again, or check WebGPU and internet access. No sample recipe has been substituted.";
     setStatus("Generation not completed.");
