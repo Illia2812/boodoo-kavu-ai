@@ -1,0 +1,22 @@
+{
+  "brand": "BOODOO KAVU AI",
+  "networks": [{
+    "name": "coffee_recipe",
+    "front_man": "coffee_recipe_agent",
+    "hocon": "./coffee.network.json",
+    "description": "Develop original specialty coffee beverage recipes for a selected US serving size using an on-site recipe guideline capability.",
+    "tags": ["coffee", "recipe", "specialty-coffee"],
+    "sample_queries": ["Create a 12 fl oz iced oat latte with maple and cinnamon.", "Develop a 16 fl oz summer cold brew with citrus."]
+  }],
+  "llm_router": {
+    "base_url": "browser://webllm",
+    "mock": false,
+    "byok_router": "https://api.openai.com/v1",
+    "local_inference": {"engine": "WebLLM", "model": "Llama-3.2-1B-Instruct-q4f32_1-MLC", "key_required": false}
+  },
+  "allowed_peers": [],
+  "peer_policy": {"mode": "closed", "deny_origins": []},
+  "deployment": {"mode": "static", "self_contained_runtime": true, "browser_mock": false, "direct_byok": true},
+  "actions": {"version": 1, "module": "./site-actions.js", "agentTools": ["get_recipe_guidelines"]},
+  "linking": {"protocol": "nsdeploy-link/v1", "exports": [{"network": "coffee_recipe", "front_man": "coffee_recipe_agent", "url": "coffee_recipe", "aliases": ["coffee_recipe"]}], "imports": []}
+}

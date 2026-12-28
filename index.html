@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Develop original specialty coffee recipes with a private browser-based AI agent.">
+<title>BOODOO KAVU AI — Coffee Recipe Studio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="./">BOODOO <b>KAVU</b><span>AI</span></a><span class="engine-tag" id="mode-label"><i></i> Local AI · No API key</span></header>
+<main>
+  <section class="intro"><p class="eyebrow">SPECIALTY COFFEE STUDIO</p><h1>Invent your<br><em>next signature drink.</em></h1><p>Develop a café-ready recipe concept for the US market. Explore a new flavor, choose a serving size, and let one specialized AI agent create a measured draft for your next tasting.</p></section>
+  <div class="studio">
+    <section class="panel controls">
+      <p class="eyebrow">RECIPE BRIEF</p><h2>Make it yours.</h2>
+      <form id="recipe-form">
+        <label for="type">Drink type</label>
+        <select id="type"><option>Iced Latte</option><option>Hot Latte</option><option>Cold Brew</option><option>Cappuccino</option><option>Americano</option><option>Frappé</option><option>Signature Drink</option></select>
+        <div class="pair"><div><label for="size">Cup size · US fl oz</label><select id="size"><option>8</option><option selected>12</option><option>16</option><option>20</option><option>24</option></select></div><div><label for="season">Season</label><select id="season"><option>Spring</option><option>Summer</option><option>Autumn</option><option selected>Winter</option><option>All seasons</option></select></div></div>
+        <label for="milk">Milk preference</label><select id="milk"><option>Whole Milk</option><option selected>Oat Milk</option><option>Almond Milk</option><option>Soy Milk</option><option>Coconut Milk</option><option>No Milk</option></select>
+        <label for="brief">Ingredients &amp; flavor ideas</label>
+        <textarea id="brief" data-agent-check="input" maxlength="800" rows="4" placeholder="Maple syrup, cinnamon, creamy, lightly sweet">Maple syrup, cinnamon</textarea>
+        <p class="hint">Your first local generation downloads model files from public hosts. This may take several minutes and use substantial bandwidth and memory. No account or API key is required.</p>
+        <button class="primary" id="generate" type="submit" data-agent-check="send">Generate recipe <span>↗</span></button>
+        <progress id="progress" hidden max="1"></progress>
+        <div id="status" role="status" aria-live="polite">Ready when you are.</div>
+      </form>
+      <details class="options" id="cloud-options" open>
+        <summary>Optional cloud model</summary>
+        <p class="hint">For visitors who prefer a cloud model or cannot use WebGPU. An OpenAI API key is optional and may incur charges. It is retained only in this page session, sent only to OpenAI. Recipe inputs go to the selected cloud model if enabled.</p>
+        <label for="key">OpenAI API key (optional)</label>
+        <input id="key" type="password" autocomplete="off" data-agent-check="key" placeholder="Leave blank for local AI">
+        <label for="cloudmodel">Cloud model</label><input id="cloudmodel" value="gpt-4.1-mini" maxlength="100">
+        <div class="pair"><button class="secondary" id="key-save" data-agent-check="key-save" type="button">Use cloud model</button><button class="secondary" id="local" type="button">Use local model</button></div>
+      </details>
+    </section>
+    <section class="panel output" id="output" aria-live="polite" aria-busy="false">
+      <div class="result-head"><p class="eyebrow">YOUR RECIPE</p><button class="secondary small" id="copy" hidden>Copy recipe</button></div>
+      <div id="result" class="empty"><div class="cup-art" aria-hidden="true"><div class="steam"></div><div class="cup"></div><div class="saucer"></div></div><h2>Your next creation awaits.</h2><p>Set your recipe brief and generate a draft. You'll receive ingredient measurements, preparation steps, flavor notes, and a menu description.</p></div>
+      <details class="trace" id="trace" hidden><summary>Agent activity</summary><ol id="activity"></ol></details>
+    </section>
+  </div>
+  <footer><div><strong>BOODOO KAVU AI</strong><p>Project concept by Illia Kudriashov. Developed with AI-assisted programming. Built with Llama.</p></div><div class="links"><a href="./agent-manifest.json">Agent manifest</a><a href="./coffee.network.json">Network definition</a><a href="https://github.com/Illia2812/boodoo-kavu-ai">Source code</a></div></footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
