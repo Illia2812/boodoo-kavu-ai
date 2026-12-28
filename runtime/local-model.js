@@ -57,9 +57,9 @@ export async function localChat({messages,tools=[],onContentDelta,signal,trace,p
     const request = messages.filter(m=>m.role==="user").map(m=>m.content).slice(-1)[0]||"Create a coffee recipe.";
     const facts=messages.filter(m=>m.role==="tool").map(m=>m.content).join("\n");
     const stream=await engine.chat.completions.create({
-      messages:[{role:"system",content:system+"\nReturn a concise recipe in valid JSON. Each amount must be a positive number. Use ml only for liquid, g only for solids. 4–8 ingredients; 4–7 concise steps."},
+      messages:[{role:"system",content:system+"\nReturn concise valid JSON. Give only 1–4 flavor additions (no espresso, milk, ice, water or foam). Positive amounts, ml for liquids and g for solids. For 12 fl oz, maple syrup 10 ml and cinnamon 0.3 g. Give one short steps suggestion without amounts; the website composes measured preparation."},
         {role:"user",content:"Recipe development brief:\n"+request+"\nSite guideline data:\n"+facts}],
-      stream:true,temperature:0.6,max_tokens:1000,response_format:{type:"json_object",schema:JSON.stringify(recipeSchema)}
+      stream:true,temperature:0.65,max_tokens:600,response_format:{type:"json_object",schema:JSON.stringify(recipeSchema)}
     });
     let content="",finishReason=null;
     for await(const chunk of stream){
